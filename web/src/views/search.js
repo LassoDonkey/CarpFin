@@ -1,0 +1,87 @@
+// Search: on-screen keyboard for the remote (or just type on a real keyboard), results as posters.
+
+import { h, clear, icon, debounce } from '../dom.js';
+import * as api from '../api.js';
+import { topNav, card, spinner } from '../ui.js';
+import { focus } from '../nav.js';
+
+const KEYS = 'abcdefghijklmnopqrstuvwxyz1234567890'.split('');
+
+export function searchView() {
+  const input = h('input.f.search-input', { type: 'text', placeholder: 'Search movies and shows', autocomplete: 'off', spellcheck: 'false' });
+  const kb = h('div.kb', { 'data-row': 'grid' });
+  const results = h('div.grid.results', { 'data-row': 'grid' });
+  const status = h('div.search-status', null, 'Start typing to search your library');
+  const el = h(
+    'div.searchview',
+    null,
+    h('div.vscroll.search-scroll', null, topNav('search'), h('div.search-wrap', null, h('div.search-left', null, input, kb), h('div.search-right', null, status, results)), h('div.rows-end')),
+  );
+  let alive = true;
+  let seq = 0;
+
+  const run = debounce(async () => {
+    const term = input.value.trim();
+    const my = ++seq;
+    if (term.length < 2) {
+      clear(results);
+      status.textContent = term ? 'Keep typing…' : 'Start typing to search your library';
+      return;
+    }
+    status.textContent = 'Searching…';
+    const list = await api.search(term).catch(() => []);
+    if (!alive || my !== seq) return;
+    clear(results);
+    status.textContent = list.length ? list.length + ' results for “' + term + '”' : 'No results for “' + term + '”';
+    list.forEach((it) => results.appendChild(card(it, 'poster')));
+  }, 350);
+
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', (e) => {
+    if (e.keyCode === 13) {
+      e.preventDefault();
+      input.blur();
+      const first = results.querySelector('.card');
+      if (first) focus(first);
+    }
+  });
+  const type = (ch) => {
+    input.value += ch;
+    run();
+  };
+  KEYS.forEach((k) => kb.appendChild(h('button.f.key', { onclick: () => type(k) }, k)));
+  kb.appendChild(h('button.f.key.wide', { onclick: () => type(' '), 'aria-label': 'Space' }, icon('space')));
+  kb.appendChild(
+    h(
+      'button.f.key.wide',
+      {
+        onclick: () => {
+          input.value = input.value.slice(0, -1);
+          run();
+        },
+        'aria-label': 'Delete',
+      },
+      icon('backspace'),
+    ),
+  );
+  kb.appendChild(
+    h(
+      'button.f.key.wide',
+      {
+        onclick: () => {
+          input.value = '';
+          run();
+        },
+      },
+      'Clear',
+    ),
+  );
+  kb.firstChild.classList.add('autofocus');
+
+  return {
+    el,
+    destroy() {
+      alive = false;
+    },
+  };
+}

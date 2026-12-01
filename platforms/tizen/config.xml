@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/LassoDonkey/CarpFin" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="CarpFinTV01.CarpFin" package="CarpFinTV01" required_version="4.0"/>
+  <content src="index.html"/>
+  <icon src="assets/icon-130.png"/>
+  <name>CarpFin</name>
+  <access origin="*" subdomains="true"/>
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

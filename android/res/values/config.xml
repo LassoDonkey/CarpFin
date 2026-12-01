@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Optional: addresses of your own hosted CarpFin web app (the Docker image), tried in order.
+         When one answers, the TV app loads it, so it updates whenever you update the container.
+         Empty (the default) = the TV app runs the copy built into the APK. -->
+    <string-array name="app_urls">
+    </string-array>
+    <!-- remote-inspect the WebView over adb (chrome://inspect). Off for releases. -->
+    <bool name="debuggable">false</bool>
+    <!-- GitHub repo whose releases the app checks for a newer APK ("Update available" popup).
+         Empty = no GitHub update checks. -->
+    <string name="update_repo">LassoDonkey/CarpFin</string>
+</resources>

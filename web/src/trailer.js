@@ -1,0 +1,147 @@
+// Spotlight trailer: local Jellyfin trailer first (best on TVs), YouTube embed as fallback.
+// The layer stays invisible until the video is actually playing, so a failed/blocked trailer
+// just leaves the artwork up.
+
+import { h } from './dom.js';
+import * as api from './api.js';
+import { settings } from './store.js';
+
+function ytId(url) {
+  const m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(url || '');
+  return m ? m[1] : null;
+}
+
+export async function findTrailer(item) {
+  if (!item) return null;
+  const target = item.Type === 'Episode' || item.Type === 'Season' ? item.SeriesId : item.Id;
+  let it = item;
+  if (target !== item.Id) {
+    try {
+      it = await api.item(target);
+    } catch (e) {
+      return null;
+    }
+  }
+  if (it.LocalTrailerCount) {
+    const local = await api.localTrailers(it.Id);
+    if (local && local.length) return { kind: 'local', id: local[0].Id };
+  }
+  const yt = (it.RemoteTrailers || []).map((t) => ytId(t.Url)).filter(Boolean);
+  if (yt.length) return { kind: 'youtube', id: yt[0] };
+  return null;
+}
+
+// Plays into `host`. Returns a controller { stop(), mute(bool), onend, onplay }.
+export function playTrailer(host, t) {
+  const ctl = { onend: null, onplay: null, stopped: false, muted: !settings.get('trailerSound') };
+  let el;
+  let watchdog;
+  const fail = () => {
+    if (ctl.stopped) return;
+    ctl.stop();
+    ctl.onend && ctl.onend(false);
+  };
+  if (t.kind === 'local') {
+    el = h('video.trailer-media', { playsinline: true, preload: 'auto' });
+    el.muted = ctl.muted;
+    el.addEventListener('playing', () => {
+      clearTimeout(watchdog);
+      host.classList.add('on');
+      ctl.onplay && ctl.onplay();
+    });
+    el.addEventListener('ended', () => {
+      ctl.stop();
+      ctl.onend && ctl.onend(true);
+    });
+    el.addEventListener('error', fail);
+    // static stream; trailers are small mp4/mkv. Let the server remux to HLS if it has to.
+    el.src = api.session.server + '/Videos/' + t.id + '/stream?Static=true&ApiKey=' + encodeURIComponent(api.session.token);
+    host.appendChild(el);
+    const p = el.play();
+    if (p && p.catch)
+      p.catch(() => {
+        // autoplay with sound blocked: retry muted
+        el.muted = true;
+        ctl.muted = true;
+        const p2 = el.play();
+        if (p2 && p2.catch) p2.catch(fail);
+      });
+    ctl.mute = (m) => {
+      ctl.muted = m;
+      el.muted = m;
+    };
+  } else {
+    const origin = location.protocol === 'file:' ? '' : '&origin=' + encodeURIComponent(location.origin);
+    const src =
+      'https://www.youtube-nocookie.com/embed/' +
+      t.id +
+      '?autoplay=1&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&enablejsapi=1' +
+      '&mute=' +
+      (ctl.muted ? 1 : 0) +
+      origin;
+    el = h('iframe.trailer-media.yt', { src, allow: 'autoplay; encrypted-media', frameborder: '0', tabindex: '-1' });
+    const send = (func, args) => {
+      try {
+        el.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*');
+      } catch (e) {}
+    };
+    const onMsg = (e) => {
+      if (e.source !== el.contentWindow) return;
+      let d;
+      try {
+        d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      } catch (x) {
+        return;
+      }
+      const st = d && d.info && d.info.playerState;
+      if (d && d.event === 'onError') fail();
+      if (st === 1 && !host.classList.contains('on')) {
+        clearTimeout(watchdog);
+        // hold the art until YouTube's start chrome (big pause button, title bar, "More videos")
+        // has auto-hidden: it stays ~3.5s after playback starts, even with controls=0
+        setTimeout(() => {
+          if (!ctl.stopped) {
+            host.classList.add('on');
+            ctl.onplay && ctl.onplay();
+          }
+        }, 4000);
+      }
+      if (st === 0) {
+        ctl.stop();
+        ctl.onend && ctl.onend(true);
+      }
+    };
+    window.addEventListener('message', onMsg);
+    el.addEventListener('load', () => {
+      try {
+        el.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+      } catch (e) {}
+    });
+    host.appendChild(el);
+    ctl.mute = (m) => {
+      ctl.muted = m;
+      send(m ? 'mute' : 'unMute');
+    };
+    ctl._cleanup = () => window.removeEventListener('message', onMsg);
+  }
+  watchdog = setTimeout(fail, 12000);
+  ctl.stop = () => {
+    if (ctl.stopped) return;
+    ctl.stopped = true;
+    clearTimeout(watchdog);
+    host.classList.remove('on');
+    ctl._cleanup && ctl._cleanup();
+    const e = el;
+    setTimeout(() => {
+      try {
+        if (e.tagName === 'VIDEO') {
+          e.pause();
+          e.removeAttribute('src');
+          e.load();
+        }
+      } catch (x) {}
+      e.parentNode && e.parentNode.removeChild(e);
+    }, 450);
+  };
+  return ctl;
+}

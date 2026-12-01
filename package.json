@@ -1,0 +1,25 @@
+{
+  "name": "carpfin",
+  "version": "0.4.0",
+  "description": "CarpFin: a TV-first Jellyfin client (Fire TV, Android TV, webOS, Tizen, browser)",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && npx --yes http-server dist -p 3599 -c-1",
+    "test": "node tests/smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "playwright-core": "^1.49.1"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.1.1",
+    "hls.js": "^1.5.20",
+    "libpgs": "^0.9.0"
+  }
+}

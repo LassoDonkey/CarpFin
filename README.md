@@ -1,0 +1,140 @@
+# CarpFin
+
+A Jellyfin app for your TV that feels like a streaming service. Big artwork, trailers on the home screen,
+clean title pages, and a player with Skip Intro and Up Next. **Watch Party** lets friends watch together in sync.
+
+Runs on **Fire TV**, **Android TV / Google TV**, and in any **web browser** (via Docker).
+It updates itself: when a new version comes out, the app shows an **Update available** popup.
+
+## Features
+
+- **Home spotlight**: artwork first, then the trailer fades in. Rows for Continue Watching, Next Up, and new titles.
+- **Title pages**: logo, ratings, quality tags (4K, HDR, Dolby Vision), seasons and episodes, cast, and More Like This.
+- **Player**: direct play when the TV can handle the file, otherwise the server converts it. Skip Intro, Up Next,
+  audio and subtitle pickers (including image subtitles), versions, and preview thumbnails while you scrub.
+- **Watch Party**: watch together with anyone on your Jellyfin server. Play, pause and seek reach everyone, and
+  everyone stays in sync. It uses Jellyfin's own SyncPlay, so it works with the Jellyfin web app too.
+- **Remote-first**: built for a TV remote, and works with a mouse and keyboard too. Sign in with Quick Connect.
+- **Auto updates**: a popup offers each new release. One click installs it.
+
+## Install
+
+### Fire TV / Android TV (easiest)
+
+1. On the TV, install **Downloader** (by AFTVnews) from the app store.
+2. Allow it to install apps:
+   - **Fire TV:** Settings → My Fire TV → Developer Options → Install unknown apps → Downloader → On.
+     If you don't see Developer Options, go to Settings → My Fire TV → About and press OK on the device name 7 times.
+   - **Android TV / Google TV:** Settings → Apps → Security & restrictions → Unknown sources → Downloader → On.
+3. Open Downloader and type this address:
+
+   ```
+   https://github.com/LassoDonkey/CarpFin/releases/latest/download/CarpFin.apk
+   ```
+
+4. Choose **Install**, then **Open**. Enter your Jellyfin server address (for example `192.168.1.20:8096`),
+   then sign in with your password or with **Quick Connect**.
+
+### With adb (from a computer)
+
+Turn on **ADB debugging** on the TV (in the same Developer Options menu), then run:
+
+```sh
+curl -LO https://github.com/LassoDonkey/CarpFin/releases/latest/download/CarpFin.apk
+adb connect <tv-ip>:5555        # accept the prompt on the TV
+adb install -r CarpFin.apk
+```
+
+### Let an AI agent do it
+
+Using Claude Code, Codex or another coding agent with a terminal? Paste this:
+
+> Install CarpFin on my TV at `<tv-ip>`. Follow the steps in
+> https://github.com/LassoDonkey/CarpFin/blob/main/AGENTS.md
+
+The agent installs adb if needed, connects to the TV, installs the latest release and opens it.
+It can also set up the Docker web app. [AGENTS.md](AGENTS.md) lists every step.
+
+### Web browser (Docker)
+
+```sh
+curl -O https://raw.githubusercontent.com/LassoDonkey/CarpFin/main/docker-compose.yml
+docker compose up -d
+```
+
+Open `http://<that-machine>:3500`. Or run it with one command:
+
+```sh
+docker run -d --name carpfin -p 3500:80 --restart unless-stopped ghcr.io/lassodonkey/carpfin:latest
+```
+
+You can pre-fill your server address so nobody has to type it. See the comments in `docker-compose.yml`.
+
+## Updates
+
+- **TV app**: about every 15 minutes (and whenever you open it), CarpFin checks this repo's
+  [releases](https://github.com/LassoDonkey/CarpFin/releases). When there's a newer one, you get an **Update available**
+  popup. Choose **Update now** and it downloads and installs the update. The first time, Android asks you to let
+  CarpFin install apps: turn that on and press Back. You can also check by hand in **Settings → Check for updates**.
+- **Docker**: run `docker compose pull && docker compose up -d`. Or turn on the Watchtower service in
+  `docker-compose.yml` to update automatically. Any open browser then shows the update popup.
+
+## Watch Party
+
+1. Open any movie or episode and select **Watch Party** → **Start a watch party**.
+2. Your friends open **Settings → Join a watch party** (or the Watch Party button on any title) and pick your party.
+   People using the Jellyfin web app can join from its SyncPlay menu.
+3. Anyone can play, pause or seek, and it happens for everyone. With an episode, the rest of the season plays next for
+   the whole party.
+4. To leave, select the **Party** button in the player, or just exit the player.
+
+Watch Party uses Jellyfin's built-in **SyncPlay**, so you don't need a plugin. Each user needs SyncPlay allowed
+(Dashboard → Users → user → *SyncPlay access*), which is on by default.
+
+## Remote keys
+
+| Key | Does |
+|---|---|
+| Arrows / OK | move / select |
+| Back | go back (press it twice on Home to exit) |
+| In the player: OK | play / pause |
+| In the player: ← / → | back 10 s / forward 30 s (presses add up) |
+| In the player: ↑ / ↓ | show the controls |
+
+## Requirements
+
+- A Jellyfin server (tested with Jellyfin 12).
+- Fire TV or Android TV on Android 5.1 or newer (Fire TV Stick, Fire TV Cube, Chromecast with Google TV, Shield, Sony/Hisense/TCL Google TVs and others).
+- For the web app: any modern browser.
+
+## Build it yourself
+
+```sh
+npm ci
+npm run build              # web app → dist/
+npm run dev                # web app at http://localhost:3599
+android/build.sh           # TV app → android/build/carpfin.apk (needs JDK 17 + Android SDK build-tools/platform 34)
+docker build -t carpfin .   # web app image
+```
+
+It's one plain-JavaScript web app (no framework). The TV app is a small full-screen WebView around it, built
+without Gradle. Code is built for old TV browsers (Chromium 53+).
+
+| Path | What |
+|---|---|
+| `web/src` | the app (views, player, Watch Party in `syncplay.js`, updates in `update.js`) |
+| `android/` | the Fire TV / Android TV app |
+| `platforms/` | starting manifests for LG webOS and Samsung Tizen (not packaged yet) |
+| `tests/` | headless-browser tests (`smoke.mjs`, `party.mjs`) against a Jellyfin test server |
+
+**Releasing** (maintainers): run `scripts/release.sh 0.4.1`. It tags the release, and GitHub Actions builds
+`CarpFin.apk` and the Docker image. Every installed app then offers the update. The APK signing key is stored in the
+repo secrets `CARPFIN_KEYSTORE_B64` and `CARPFIN_KEYSTORE_PASS`.
+
+## Credits
+
+CarpFin is an independent app and isn't affiliated with Jellyfin. Uses [hls.js](https://github.com/video-dev/hls.js),
+[libpgs](https://github.com/Arcus92/libpgs-js) and the [Inter](https://rsms.me/inter/) font. Key art credits are in
+[`web/assets/CREDITS.md`](web/assets/CREDITS.md).
+
+MIT license. See [LICENSE](LICENSE).

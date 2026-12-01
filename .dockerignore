@@ -1,0 +1,10 @@
+node_modules
+dist
+android
+tests
+platforms
+tools
+.github
+.git
+*.md
+!web/assets/CREDITS.md

@@ -1,0 +1,68 @@
+# Push a tag like v0.4.1 (scripts/release.sh does it) → this builds and publishes:
+#  - CarpFin.apk on the GitHub release (installed TV apps see it and show "Update available")
+#  - ghcr.io/lassodonkey/carpfin:latest and :<version> (the web app)
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  packages: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check the tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - name: Android SDK pieces
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+      - name: Build the APK
+        env:
+          KEYSTORE_B64: ${{ secrets.CARPFIN_KEYSTORE_B64 }}
+          CARPFIN_KEYSTORE_PASS: ${{ secrets.CARPFIN_KEYSTORE_PASS }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "Add the CARPFIN_KEYSTORE_B64 and CARPFIN_KEYSTORE_PASS secrets"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/carpfin.keystore"
+          CARPFIN_KEYSTORE="$RUNNER_TEMP/carpfin.keystore" ANDROID_SDK_ROOT="$ANDROID_HOME" sh android/build.sh
+          cp android/build/carpfin.apk CarpFin.apk
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" CarpFin.apk --title "CarpFin ${GITHUB_REF_NAME#v}" --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" CarpFin.apk --clobber
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Image name (lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/carpfin" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:latest,${{ env.IMAGE }}:${{ github.ref_name }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.title=CarpFin
+            org.opencontainers.image.description=A TV-first Jellyfin client with Watch Party
+            org.opencontainers.image.licenses=MIT

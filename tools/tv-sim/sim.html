@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>CarpFin · TV sim</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0c;color:#aaa;font:13px -apple-system,system-ui,sans-serif;overflow:hidden}
+  #wrap{position:absolute;inset:0 240px 0 0;display:flex;align-items:center;justify-content:center}
+  #tv{position:relative;background:#000;border:10px solid #161618;border-radius:6px;box-shadow:0 30px 80px #000}
+  #tv iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#000}
+  #side{position:absolute;right:0;top:0;bottom:0;width:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  .remote{background:#1c1c1f;border-radius:40px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:inset 0 1px 0 #333}
+  .pad{position:relative;width:150px;height:150px;border-radius:50%;background:#2a2a2e}
+  .pad button{position:absolute;background:none;border:0;color:#ddd;font-size:18px;cursor:pointer;width:50px;height:50px}
+  .pad .u{left:50px;top:0}.pad .d{left:50px;bottom:0}.pad .l{left:0;top:50px}.pad .r{right:0;top:50px}
+  .pad .ok{left:40px;top:40px;width:70px;height:70px;border-radius:50%;background:#3a3a3f;font-size:13px}
+  .row{display:flex;gap:10px}
+  .row button{width:56px;height:36px;border-radius:18px;border:0;background:#2a2a2e;color:#ddd;cursor:pointer}
+  button:active{filter:brightness(1.6)}
+  .keys{line-height:1.7;text-align:center;color:#777}
+  .keys b{color:#bbb;font-weight:500}
+  body.max #side{display:none}
+  body.max #wrap{right:0}
+  body.max #tv{border-width:0;border-radius:0}
+  #maxbtn{position:fixed;right:10px;top:10px;z-index:5;background:#222;color:#bbb;border:1px solid #333;border-radius:8px;padding:4px 10px;cursor:pointer;opacity:.5}
+  #maxbtn:hover{opacity:1}
+  select{background:#222;color:#ccc;border:1px solid #333;border-radius:6px;padding:3px}
+</style></head><body>
+<button id="maxbtn">⤢ max (M)</button>
+<div id="wrap"><div id="tv"><iframe id="app" allow="autoplay; fullscreen"></iframe></div></div>
+<div id="side">
+  <div class="remote">
+    <div class="row"><button data-k="back">◀︎ Back</button><button id="home">⌂ Home</button></div>
+    <div class="pad">
+      <button class="u" data-k="up">▲</button><button class="l" data-k="left">◀</button>
+      <button class="ok" data-k="enter">OK</button>
+      <button class="r" data-k="right">▶</button><button class="d" data-k="down">▼</button>
+    </div>
+    <div class="row"><button data-k="rw">⏪</button><button data-k="playpause">⏯</button><button data-k="ff">⏩</button></div>
+  </div>
+  <div class="keys"><b>Arrows</b> move · <b>Enter</b> OK<br><b>Esc / Backspace</b> Back · <b>Space</b> play/pause<br>auto-reloads on code change</div>
+  <label>TV size <select id="res"><option value="960x540">Fire TV (960×540)</option><option value="1280x720">720p</option><option value="1920x1080">1080p</option></select></label>
+</div>
+<script>
+const f = document.getElementById('app'), tv = document.getElementById('tv'), res = document.getElementById('res');
+res.value = localStorage.simRes || '960x540';
+if (localStorage.simMax === '1' || /[?&]max/.test(location.search)) document.body.classList.add('max');
+function toggleMax(){ document.body.classList.toggle('max'); localStorage.simMax = document.body.classList.contains('max') ? '1' : '0'; layout(); }
+document.getElementById('maxbtn').onclick = (e) => { toggleMax(); e.target.blur(); };
+function layout(){
+  const [w,h] = res.value.split('x').map(Number);
+  const box = document.getElementById('wrap').getBoundingClientRect();
+  const pad = document.body.classList.contains('max') ? 0 : 60;
+  const s = Math.min((box.width-pad)/w, (box.height-pad)/h);
+  f.style.width = w+'px'; f.style.height = h+'px'; f.style.transform = 'scale('+s+')';
+  tv.style.width = w*s+'px'; tv.style.height = h*s+'px';
+}
+function load(){ const hash = f.contentWindow && f.contentWindow.location.hash || ''; f.src = '/app/?tv=1' + hash; }
+document.getElementById('home').onclick = () => { f.src = '/app/?tv=1'; };
+res.onchange = () => { localStorage.simRes = res.value; layout(); load(); };
+addEventListener('resize', layout); layout(); load();
+const send = k => { try { f.contentWindow.bassfinKey(k); } catch(e){} };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { send(b.dataset.k); b.blur(); });
+const map = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'enter',Escape:'back',Backspace:'back',' ':'playpause'};
+// keys typed while the sim page (not the TV) has focus go to the TV
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') return toggleMax(); if (map[e.key]) { e.preventDefault(); send(map[e.key]); } });
+new EventSource('/events').onmessage = () => { const h = f.contentWindow.location.hash; f.src = '/app/?tv=1' + h; };
+</script></body></html>

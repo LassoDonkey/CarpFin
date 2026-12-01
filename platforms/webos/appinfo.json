@@ -1,0 +1,14 @@
+{
+  "id": "com.lassodonkey.carpfin",
+  "version": "0.1.0",
+  "vendor": "LassoDonkey",
+  "type": "web",
+  "main": "index.html",
+  "title": "CarpFin",
+  "icon": "assets/icon-80.png",
+  "largeIcon": "assets/icon-130.png",
+  "bgImage": "assets/keyart.jpg",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredPermissions": ["time.query"]
+}

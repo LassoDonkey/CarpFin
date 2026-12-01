@@ -1,0 +1,20 @@
+# CarpFin in a browser (and a hosted copy your TVs can load). `docker compose up -d` → http://<this-machine>:3500
+services:
+  carpfin:
+    image: ghcr.io/lassodonkey/carpfin:latest
+    container_name: carpfin
+    ports:
+      - "3500:80"
+    restart: unless-stopped
+    # Optional: pre-fill your server so people skip typing it. File looks like
+    # { "servers": ["http://192.168.1.20:8096", "https://jellyfin.example.com"] }
+    # volumes:
+    #   - ./config.json:/usr/share/nginx/html/config.json:ro
+
+  # Optional: keep CarpFin updated by itself. Open browsers then get the "Update available" popup.
+  # watchtower:
+  #   image: containrrr/watchtower
+  #   command: carpfin --interval 21600 --cleanup
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #   restart: unless-stopped
