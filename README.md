@@ -6,6 +6,19 @@ clean title pages, and a player with Skip Intro and Up Next. **Watch Party** let
 Runs on **Fire TV**, **Android TV / Google TV**, and in any **web browser** (via Docker).
 It updates itself: when a new version comes out, the app shows an **Update available** popup.
 
+![CarpFin home screen](docs/screenshots/home.jpg)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Title page](docs/screenshots/title.jpg) | ![Home rows](docs/screenshots/home-rows.jpg) |
+| **Title page**: logo, ratings, quality tags, trailer, Watch Party | **Home rows**: the spotlight follows the card you're on |
+| ![Seasons, cast and More Like This](docs/screenshots/episodes.jpg) | ![Library](docs/screenshots/library.jpg) |
+| **Shows**: seasons, episodes, cast and More Like This | **Libraries**: Browse rows or All Titles with sort and filters |
+| ![Player](docs/screenshots/player.jpg) | ![Watch Party](docs/screenshots/watch-party.jpg) |
+| **Player**: clean controls, time left and when it ends | **Watch Party**: start one from any title |
+
 ## Features
 
 - **Home spotlight**: artwork first, then the trailer fades in. Rows for Continue Watching, Next Up, and new titles.
