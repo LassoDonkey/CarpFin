@@ -2741,6 +2741,13 @@ html.tv .btn-round {
   opacity: 1;
   transform: scale(1.06);
 }
+.peek.left {
+  transform-origin: 100% 50%;
+}
+/* neighbours slide aside while the preview is open (home.js openPeek sets their transform) */
+.track > .card {
+  transition: transform 0.3s var(--ease);
+}
 .peek-img {
   position: absolute;
   top: 0;

@@ -264,7 +264,10 @@ export function bringIntoView(el, instant) {
     const pad = trackPad(track);
     const tr = track.getBoundingClientRect();
     const er = el.getBoundingClientRect();
-    const left = er.left - tr.left + track.scrollLeft;
+    let left = er.left - tr.left + track.scrollLeft;
+    // a card slid aside by the home preview (home.js openPeek) is measured where it will settle
+    const tx = /translate3d\((-?[\d.]+)px/.exec(el.style.transform || '');
+    if (tx) left -= parseFloat(tx[1]);
     let target;
     if (track.dataset.snap === 'center') target = left - (tr.width - er.width) / 2;
     else target = left - pad;

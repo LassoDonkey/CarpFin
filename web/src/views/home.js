@@ -258,14 +258,21 @@ export function homeView() {
 
   let peekEl = null;
   let peekTimer = null;
+  let pushed = []; // cards slid aside to make room for the preview
+  function unpush() {
+    pushed.forEach((c) => (c.style.transform = ''));
+    pushed = [];
+  }
   function closePeek() {
     clearTimeout(peekTimer);
+    unpush();
     const p = peekEl;
     peekEl = null;
     if (!p) return;
     p.classList.remove('on');
     setTimeout(() => p.parentNode && p.parentNode.removeChild(p), 180);
   }
+  const PEEK_SCALE = 1.06; // .peek.on scale in styles.css
   function openPeek(card) {
     const it = card._item;
     if (!it || !document.body.contains(card)) return;
@@ -277,12 +284,29 @@ export function homeView() {
     const hgt = r.height;
     const w = Math.round((hgt * 16) / 9);
     let left = r.left - host.left;
-    if (left + w > host.width - 8) left = r.right - host.left - w; // near the right edge: open leftwards
+    const leftwards = left + w * PEEK_SCALE > host.width - 8;
+    if (leftwards) left = r.right - host.left - w; // near the right edge: open leftwards
+    // slide the neighbours out of the way instead of covering them: cards after it move right,
+    // or (when it opens leftwards at the end of a row) cards before it move left
+    const extra = Math.ceil(w * PEEK_SCALE - r.width + 6);
+    const track = card.closest('.track');
+    if (track && extra > 0) {
+      const cards = Array.prototype.slice.call(track.children).filter((c) => c.classList.contains('card'));
+      const i = cards.indexOf(card);
+      const side = leftwards ? cards.slice(0, i) : cards.slice(i + 1);
+      const tr = track.getBoundingClientRect();
+      side.forEach((c) => {
+        const cr = c.getBoundingClientRect();
+        if (cr.right < tr.left - 200 || cr.left > tr.right + 200) return; // off screen: leave it
+        c.style.transform = 'translate3d(' + (leftwards ? -extra : extra) + 'px,0,0)';
+        pushed.push(c);
+      });
+    }
     const logo = api.logoUrl(it, 400);
     const facts = fmt.facts(it).slice(0, 3).join('  ·  ');
     const pct = fmt.progress(it);
     const p = h(
-      'div.peek',
+      leftwards ? 'div.peek.left' : 'div.peek',
       { style: { left: left + 'px', top: r.top - host.top + 'px', width: w + 'px', height: hgt + 'px' } },
       img(src, 'peek-img'),
       h('div.peek-scrim'),
