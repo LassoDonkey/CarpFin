@@ -1,6 +1,6 @@
 {
   "name": "carpfin",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "CarpFin: a TV-first Jellyfin client (Fire TV, Android TV, webOS, Tizen, browser)",
   "directories": {
     "test": "tests"

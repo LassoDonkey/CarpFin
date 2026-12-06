@@ -27,6 +27,8 @@ It updates itself: when a new version comes out, the app shows an **Update avail
   audio and subtitle pickers (including image subtitles), versions, and preview thumbnails while you scrub.
 - **Watch Party**: watch together with anyone on your Jellyfin server. Play, pause and seek reach everyone, and
   everyone stays in sync. It uses Jellyfin's own SyncPlay, so it works with the Jellyfin web app too.
+- **Seerr requests**: search for something that isn't on your server and request it from the TV
+  (Jellyseerr / Overseerr / Seerr). A Trending row on Home shows what you could add.
 - **Remote-first**: built for a TV remote, and works with a mouse and keyboard too. Sign in with Quick Connect.
 - **Auto updates**: a popup offers each new release. One click installs it.
 
@@ -103,6 +105,22 @@ You can pre-fill your server address so nobody has to type it. See the comments 
 
 Watch Party uses Jellyfin's built-in **SyncPlay**, so you don't need a plugin. Each user needs SyncPlay allowed
 (Dashboard → Users → user → *SyncPlay access*), which is on by default.
+
+## Seerr requests
+
+Search shows a **Request with Seerr** row for titles that aren't on your server. Select one and press **Request**
+(for shows: all seasons, or just the latest). Titles you already have open straight away. Home gets a
+**Trending** row too (Settings → Requests → Trending on Home).
+
+- **TV app**: Settings → Requests → **Seerr** → enter your Seerr address and your Jellyfin username and password, once.
+- **Docker**: set `SEERR_UPSTREAM` to your Seerr address and the browser app finds it by itself (Seerr doesn't allow
+  calls from other sites, so the container passes them through):
+
+  ```sh
+  docker run -d --name carpfin -p 3500:80 -e SEERR_UPSTREAM=http://192.168.1.20:5055 ghcr.io/lassodonkey/carpfin:latest
+  ```
+- **Nobody signs in** (optional): put `"seerr": { "urls": ["http://192.168.1.20:5055"], "apiKey": "…" }` in
+  `config.json`. CarpFin then requests as the Seerr user linked to whoever is signed in to Jellyfin.
 
 ## Remote keys
 

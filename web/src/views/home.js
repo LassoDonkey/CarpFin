@@ -5,6 +5,8 @@
 // Browse mode (focus in the rows): the spotlight follows the focused card (art first, then trailer),
 // and the rows slide up under it.
 
+import * as seerr from '../seerr.js';
+import { seerrRow } from './request.js';
 import { h, icon, img, clear, debounce, wait } from '../dom.js';
 import * as api from '../api.js';
 import * as fmt from '../format.js';
@@ -407,7 +409,18 @@ export function homeView() {
       if (latestL[i] && latestL[i].length) add(row('Recently Added in ' + l.Name, latestL[i], 'poster'));
     });
     if (!rows.children.length) rows.appendChild(h('div.empty', null, 'Nothing here yet. Add some movies or shows to your server.'));
-    rows.appendChild(h('div.rows-end'));
+    const end = h('div.rows-end');
+    rows.appendChild(end);
+    // Seerr: what's trending that you could request (added after the library rows, never blocks Home)
+    if (settings.get('seerrHome'))
+      seerr
+        .available()
+        .then((ok) => (ok ? seerr.trending() : []))
+        .then((list) => {
+          list = list.filter((r) => seerr.statusOf(r) !== 5);
+          if (alive && list.length >= 4) rows.insertBefore(seerrRow('Trending · Request with Seerr', list.slice(0, 20)), end);
+        })
+        .catch(() => {});
 
     if (featured.length) {
       fIndex = 0;

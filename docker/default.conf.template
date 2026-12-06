@@ -7,5 +7,15 @@ server {
   location = /index.html { add_header Cache-Control "no-cache"; }
   location = /config.json { add_header Cache-Control "no-store"; add_header Access-Control-Allow-Origin *; }
   location = /version.json { add_header Cache-Control "no-store"; add_header Access-Control-Allow-Origin *; }
+  # Seerr requests: set SEERR_UPSTREAM (e.g. http://192.168.1.20:5055) and the app finds Seerr at /seerr
+  location /seerr/ {
+    set $seerr_up "${SEERR_UPSTREAM}";
+    if ($seerr_up = "") { return 404; }
+    resolver 127.0.0.11 ipv6=off valid=30s;
+    rewrite ^/seerr/(.*)$ /$1 break;
+    proxy_pass $seerr_up;
+    proxy_set_header Host $proxy_host;
+    proxy_cookie_path / /seerr/;
+  }
   location / { try_files $uri $uri/ /index.html; add_header Cache-Control "public, max-age=3600"; }
 }

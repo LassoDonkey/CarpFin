@@ -10,6 +10,8 @@ import { setPerf } from '../perf.js';
 import { caps } from '../profile.js';
 import * as sp from '../syncplay.js';
 import { openParty } from './party.js';
+import * as seerr from '../seerr.js';
+import { seerrSetup } from './seerr-setup.js';
 import { checkNow } from '../update.js';
 
 const QUALITY = [
@@ -67,6 +69,14 @@ export function settingsView(params, ctx) {
       if (o) settings.set(key, o.value), render();
     });
 
+  let seerrState = null;
+  function checkSeerr() {
+    seerr.available().then((ok) => {
+      seerrState = ok;
+      if (document.body.contains(list)) render();
+    });
+  }
+
   function render() {
     const keep = document.querySelector('.set-row.focused');
     const all0 = list.querySelectorAll('.set-row');
@@ -122,6 +132,33 @@ export function settingsView(params, ctx) {
       ]),
     );
 
+    const sOk = seerrState === true;
+    const seerrRows = [
+      rowEl(
+        { icon: 'plus', tone: 'green', label: 'Seerr', title: 'Requests with Seerr', help: seerr.managed() ? 'Search shows titles that aren’t on your server yet, and you can request them. Set up by your server, nothing to sign in to.' : 'Connect your Seerr (Jellyseerr / Overseerr) to request movies and shows that aren’t on your server yet, right from Search.' },
+        seerrState === null ? 'Checking…' : sOk ? 'Connected' : seerr.managed() ? 'No account' : 'Set up',
+        seerr.managed() ? 'info' : 'pick',
+        seerr.managed()
+          ? null
+          : () =>
+              (sOk ? picker('Seerr', [{ label: 'Sign out of Seerr', value: 'out' }]).then((o) => o && seerr.signOut()) : seerrSetup()).then(() => {
+                seerrState = null;
+                render();
+                checkSeerr();
+              }),
+      ),
+    ];
+    if (sOk)
+      seerrRows.push(
+        rowEl(
+          { icon: 'star', tone: 'green', label: 'Trending on Home', title: 'Trending on Home', help: 'A row on Home with what’s trending, ready to request.' },
+          settings.get('seerrHome'),
+          'toggle',
+          toggle('seerrHome'),
+        ),
+      );
+    list.appendChild(group('Requests', seerrRows));
+
     list.appendChild(
       group('Home spotlight', [
         rowEl(
@@ -172,5 +209,6 @@ export function settingsView(params, ctx) {
     showPanel(document.querySelector('.set-row.focused'));
   }
   render();
+  checkSeerr();
   return { el };
 }

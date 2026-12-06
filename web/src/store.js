@@ -48,6 +48,7 @@ export const settings = {
 const DEFAULTS = {
   trailers: true, // play trailers in the home spotlight
   trailerSound: true,
+  seerrHome: true,
   trailerDelay: 4, // seconds of artwork before the trailer starts
   maxBitrate: 120000000,
   autoplayNext: true,

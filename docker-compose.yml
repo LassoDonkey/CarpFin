@@ -6,6 +6,9 @@ services:
     ports:
       - "3500:80"
     restart: unless-stopped
+    # Optional: Seerr requests from the browser app (your Seerr's address)
+    # environment:
+    #   - SEERR_UPSTREAM=http://192.168.1.20:5055
     # Optional: pre-fill your server so people skip typing it. File looks like
     # { "servers": ["http://192.168.1.20:8096", "https://jellyfin.example.com"] }
     # volumes:

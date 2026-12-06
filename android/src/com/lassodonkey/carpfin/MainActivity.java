@@ -269,6 +269,69 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        // HTTP for services that don't allow cross-origin calls (Seerr). Answers with
+        // window.bassfinHttpDone(id, status, setCookie, body). http(s) only.
+        @JavascriptInterface
+        public void http(final String id, final String method, final String url, final String headersJson, final String body) {
+            new Thread(new Runnable() {
+                public void run() {
+                    int status = 0;
+                    String text = "", cookie = "";
+                    try {
+                        if (!url.startsWith("http://") && !url.startsWith("https://")) throw new java.io.IOException("bad url");
+                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                        c.setConnectTimeout(8000);
+                        c.setReadTimeout(20000);
+                        c.setRequestMethod(method);
+                        c.setInstanceFollowRedirects(true);
+                        if (headersJson != null && headersJson.length() > 0) {
+                            org.json.JSONObject hs = new org.json.JSONObject(headersJson);
+                            java.util.Iterator<String> it = hs.keys();
+                            while (it.hasNext()) {
+                                String k = it.next();
+                                c.setRequestProperty(k, hs.getString(k));
+                            }
+                        }
+                        if (body != null && body.length() > 0) {
+                            c.setDoOutput(true);
+                            byte[] b = body.getBytes("UTF-8");
+                            c.getOutputStream().write(b);
+                            c.getOutputStream().close();
+                        }
+                        status = c.getResponseCode();
+                        java.util.List<String> sc = c.getHeaderFields().get("Set-Cookie");
+                        if (sc != null) {
+                            StringBuilder cb = new StringBuilder();
+                            for (String v : sc) {
+                                if (cb.length() > 0) cb.append("; ");
+                                cb.append(v.split(";", 2)[0]);
+                            }
+                            cookie = cb.toString();
+                        }
+                        java.io.InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                        if (in != null) {
+                            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                            byte[] buf = new byte[16384];
+                            int n;
+                            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                            in.close();
+                            text = out.toString("UTF-8");
+                        }
+                        c.disconnect();
+                    } catch (Exception e) {
+                        status = 0;
+                    }
+                    final String call = "window.bassfinHttpDone && window.bassfinHttpDone(" + org.json.JSONObject.quote(id) + "," + status + ","
+                        + org.json.JSONObject.quote(cookie) + "," + org.json.JSONObject.quote(text) + ")";
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            js(call, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
         // true when the TV panel can show HDR10 (so the server can send HDR video as-is)
         @JavascriptInterface
         public boolean hdr() {

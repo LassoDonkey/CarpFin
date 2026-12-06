@@ -17,11 +17,13 @@ import { settingsView } from './views/settings.js';
 import { loginView } from './views/login.js';
 import { playerView } from './views/player.js';
 import { initUpdates } from './update.js';
+import * as seerr from './seerr.js';
 
 const ctx = {
   config: {},
   focus,
   onLogin(s) {
+    seerr.reset();
     store.set('session', s);
     applySession(s);
     afterLogin();
@@ -177,6 +179,7 @@ async function boot() {
   } catch (e) {
     ctx.config = {};
   }
+  seerr.configure(ctx.config.seerr);
   api.setUnauthorizedHandler(() => {
     store.del('session');
     reset('/login?reason=' + encodeURIComponent('You were signed out. Sign in again.'));
@@ -202,6 +205,21 @@ async function boot() {
       } catch (e) {}
     }
   }
+  // demo build (carpfin.com "Try it"): sign straight in to the public Jellyfin demo server
+  const demo = ctx.config.demo;
+  if (demo && demo.server) {
+    try {
+      const server = api.normalizeServer(demo.server);
+      const auth = await api.loginByName(server, demo.user || 'demo', demo.pw || '');
+      const sess = { server, servers: [server], serverId: auth.ServerId, token: auth.AccessToken, userId: auth.User.Id, userName: auth.User.Name };
+      store.set('session', sess);
+      applySession(sess);
+      setLibraries(await api.views());
+      start(app, '/home');
+      hideSplash();
+      return;
+    } catch (e) {}
+  }
   start(app, '/login');
   hideSplash();
 }
@@ -219,5 +237,6 @@ function hideSplash() {
   }, wait);
 }
 
-boot();
-initUpdates();
+boot().then(() => {
+  if (!(ctx.config && ctx.config.demo)) initUpdates();
+});
