@@ -69,7 +69,12 @@ async function call(method, path, body, opts) {
     text = r.body;
     cookie = r.cookie;
   } else {
-    const res = await fetch(base + '/api/v1' + path, { method, headers, body: payload, credentials: 'include' });
+    let res;
+    try {
+      res = await fetch(base + '/api/v1' + path, { method, headers, body: payload, credentials: 'include' });
+    } catch (e) {
+      throw Object.assign(new Error('Seerr unreachable'), { status: 0 }); // offline, or blocked cross-origin
+    }
     status = res.status;
     text = await res.text();
   }
