@@ -5,3 +5,5 @@ tests/out/
 *.apk
 !release/bassfin.apk
 tools/tv-sim/.sim-dist/
+dist-webos
+dist-tizen

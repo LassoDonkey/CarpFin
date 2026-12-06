@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/LassoDonkey/CarpFin" version="0.1.0" viewmodes="maximized">
-  <tizen:application id="CarpFinTV01.CarpFin" package="CarpFinTV01" required_version="4.0"/>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://www.carpfin.com/tizen" version="0.0.0" viewmodes="maximized">
+  <tizen:application id="CarpFinTV.CarpFin" package="CarpFinTV" required_version="3.0"/>
+  <tizen:profile name="tv-samsung"/>
   <content src="index.html"/>
-  <icon src="assets/icon-130.png"/>
+  <icon src="icon-512.png"/>
   <name>CarpFin</name>
+  <author href="https://www.carpfin.com">LassoDonkey</author>
+  <license href="https://opensource.org/licenses/MIT">MIT</license>
   <access origin="*" subdomains="true"/>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>

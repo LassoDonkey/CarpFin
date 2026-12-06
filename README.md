@@ -3,7 +3,7 @@
 A Jellyfin app for your TV that feels like a streaming service. Big artwork, trailers on the home screen,
 clean title pages, and a player with Skip Intro and Up Next. **Watch Party** lets friends watch together in sync.
 
-Runs on **Fire TV**, **Android TV / Google TV**, and in any **web browser** (via Docker).
+Runs on **Fire TV**, **Android TV / Google TV**, **LG (webOS)**, **Samsung (Tizen)**, and in any **web browser** (via Docker).
 It updates itself: when a new version comes out, the app shows an **Update available** popup.
 
 ![CarpFin home screen](docs/screenshots/home.jpg)
@@ -69,6 +69,38 @@ Using Claude Code, Codex or another coding agent with a terminal? Paste this:
 
 The agent installs adb if needed, connects to the TV, installs the latest release and opens it.
 It can also set up the Docker web app. [AGENTS.md](AGENTS.md) lists every step.
+
+### LG TV (webOS)
+
+Download `CarpFin.ipk` from the [latest release](https://github.com/LassoDonkey/CarpFin/releases/latest).
+
+1. On the TV, install **Developer Mode** from the LG Content Store, sign in with an LG developer account
+   (free) and turn Dev Mode on. The TV restarts.
+2. On your computer: `npm install -g @webos-tools/cli`, then `ares-setup-device` and add the TV
+   (its IP, and the passphrase shown in the Developer Mode app).
+3. `ares-install -d <tv-name> CarpFin.ipk`
+
+Dev Mode lasts 50 hours at a time; press **Extend** in the Developer Mode app to keep it. On a rooted TV you can
+install the `.ipk` with the Homebrew Channel instead and skip all that.
+
+### Samsung TV (Tizen)
+
+Download `CarpFin.wgt` from the [latest release](https://github.com/LassoDonkey/CarpFin/releases/latest). Samsung
+only installs signed apps, so it has to be signed with your own (free) Samsung certificate:
+
+1. On the TV: Apps → press **1 2 3 4 5** on the remote → turn **Developer mode** on and enter your computer's IP.
+   Restart the TV.
+2. Install **Tizen Studio** with the TV extensions, and make a Samsung certificate profile in its Certificate
+   Manager (pick the TV, it's free).
+3. ```sh
+   tizen package -t wgt -s <your-profile> -- CarpFin.wgt
+   sdb connect <tv-ip>
+   tizen install -n CarpFin.wgt -t <tv-name>
+   ```
+
+No certificate? **TizenBrew** (github.com/reisxd/TizenBrew) can run web apps like this one on most Samsung TVs.
+
+Updates: the LG and Samsung versions tell you when a new release is out. Install the new file the same way.
 
 ### Web browser (Docker)
 
@@ -136,6 +168,7 @@ Search shows a **Request with Seerr** row for titles that aren't on your server.
 
 - A Jellyfin server (tested with Jellyfin 12).
 - Fire TV or Android TV on Android 5.1 or newer (Fire TV Stick, Fire TV Cube, Chromecast with Google TV, Shield, Sony/Hisense/TCL Google TVs and others).
+- LG: webOS 4 or newer (2018+ TVs). Samsung: Tizen 4 or newer (2018+ TVs).
 - For the web app: any modern browser.
 
 ## Build it yourself
@@ -155,7 +188,7 @@ without Gradle. Code is built for old TV browsers (Chromium 53+).
 |---|---|
 | `web/src` | the app (views, player, Watch Party in `syncplay.js`, updates in `update.js`) |
 | `android/` | the Fire TV / Android TV app |
-| `platforms/` | starting manifests for LG webOS and Samsung Tizen (not packaged yet) |
+| `platforms/` | LG webOS and Samsung Tizen manifests and icons (`scripts/build-webos.sh`, `scripts/build-tizen.sh`) |
 | `tests/` | headless-browser tests (`smoke.mjs`, `party.mjs`) against a Jellyfin test server |
 
 **Releasing** (maintainers): run `scripts/release.sh 0.4.1`. It tags the release, and GitHub Actions builds

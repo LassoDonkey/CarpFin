@@ -9,6 +9,7 @@ import { h } from './dom.js';
 import { pushScope, popScope, focusFirst } from './nav.js';
 import { current } from './router.js';
 import { toast } from './ui.js';
+import { platform, APP_VERSION } from './api.js';
 
 /* global __BUILD__ */
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : '';
@@ -71,6 +72,13 @@ async function check(manual) {
       next = { kind: 'web', key: 'web' + v.build, name: v.version };
     }
   }
+  // LG / Samsung packages can't install themselves: just say a newer release is out
+  if (!next && location.protocol === 'file:' && /webOS|Tizen/.test(platform())) {
+    try {
+      const rel = await fetch('https://api.github.com/repos/LassoDonkey/CarpFin/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }).then((r) => (r.ok ? r.json() : null));
+      if (rel && !rel.draft && versionCode(rel.tag_name) > versionCode(APP_VERSION)) next = { kind: 'notice', key: 'n' + rel.tag_name, name: String(rel.tag_name).replace(/^v/, '') };
+    } catch (e) {}
+  }
   pending = next;
   if (manual) {
     if (!next) return toast('CarpFin is up to date');
@@ -94,6 +102,7 @@ function maybeShow() {
   shownFor = pending.key;
   const p = pending;
   const apk = p.kind === 'apk';
+  const notice = p.kind === 'notice';
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -102,7 +111,7 @@ function maybeShow() {
     layer.classList.add('out');
     setTimeout(() => layer.parentNode && layer.parentNode.removeChild(layer), 200);
   };
-  const now = h(
+  const now = notice ? h('button.f.btn.btn-play.autofocus', { onclick: close }, 'OK') : h(
     'button.f.btn.btn-play.autofocus',
     {
       onclick: () => {
@@ -121,7 +130,7 @@ function maybeShow() {
     },
     'Update now',
   );
-  const later = h('button.f.btn.btn-glass', { onclick: close }, 'Later');
+  const later = notice ? null : h('button.f.btn.btn-glass', { onclick: close }, 'Later');
   const layer = h(
     'div.modal.update-modal',
     null,
@@ -132,7 +141,9 @@ function maybeShow() {
       h(
         'p.update-text',
         null,
-        apk ? 'A new version of the CarpFin app' + (p.name ? ' (' + p.name + ')' : '') + ' is ready to install.' : 'A newer version of CarpFin is ready.',
+        notice
+          ? 'CarpFin ' + p.name + ' is out. Install it the same way you installed this one (carpfin.com has the steps).'
+          : apk ? 'A new version of the CarpFin app' + (p.name ? ' (' + p.name + ')' : '') + ' is ready to install.' : 'A newer version of CarpFin is ready.',
       ),
       h('div.update-actions', { 'data-row': 'update' }, now, later),
     ),

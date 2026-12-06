@@ -168,17 +168,51 @@ function handleKey(k, e) {
 
 // ---------- boot ----------
 
+// config.json next to the app. Packaged TV apps run from file://, where fetch() can't read files: use XHR there.
+function loadConfig() {
+  return fetch('config.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(
+      () =>
+        new Promise((resolve) => {
+          try {
+            const x = new XMLHttpRequest();
+            x.open('GET', 'config.json');
+            x.onload = () => {
+              try {
+                resolve(JSON.parse(x.responseText) || {});
+              } catch (e) {
+                resolve({});
+              }
+            };
+            x.onerror = () => resolve({});
+            x.send();
+          } catch (e) {
+            resolve({});
+          }
+        }),
+    );
+}
+
+// Samsung: media keys only reach the app once registered
+function registerTizenKeys() {
+  const d = window.tizen && tizen.tvinputdevice;
+  if (!d) return;
+  ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind'].forEach((k) => {
+    try {
+      d.registerKey(k);
+    } catch (e) {}
+  });
+}
+
 async function boot() {
   const app = document.getElementById('app');
   document.documentElement.classList.toggle('tv', api.isTV());
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('reduce-motion');
   initMouse();
   initPerf();
-  try {
-    ctx.config = await fetch('config.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {}));
-  } catch (e) {
-    ctx.config = {};
-  }
+  ctx.config = await loadConfig();
+  registerTizenKeys();
   seerr.configure(ctx.config.seerr);
   api.setUnauthorizedHandler(() => {
     store.del('session');
