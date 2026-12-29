@@ -34,7 +34,7 @@ It updates itself: when a new version comes out, the app shows an **Update avail
 
 ## Opening
 
-The app opens with a koi jumping to hyperspace. It drops out with a shockwave, lands as the logo with a splash, and the stars jump once more into the first screen. A slow TV gets a lighter version by itself. `web/src/warp.js` draws it and `web/src/splash.js` runs it; the first screen is built once it lands. To see it without a TV, run `node tools/tv-sim/serve.mjs`, open http://localhost:3598 and press R to replay.
+The app opens with a koi jumping to hyperspace. It lands as the logo, then the name slides out. A slow TV gets fewer stars by itself. `web/src/warp.js` draws it and `web/src/splash.js` runs it; the first screen is built once it lands. To see it without a TV, run `node tools/tv-sim/serve.mjs`, open http://localhost:3598 and press R to replay.
 
 ## Install
 

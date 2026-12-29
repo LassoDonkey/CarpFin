@@ -261,25 +261,24 @@ async function boot() {
   hideSplash();
 }
 
-// The opening (splash.js) plays until its ending is over; the first screen is built behind the logo, then the stars
-// jump once more and we fly through the logo into it.
+// The opening (splash.js) plays until the koi lands as the logo; the first screen is built behind it while the
+// wordmark rises, then it zooms through.
 let landedAt = 0;
 function splashLanded() {
   const p = window.carpSplash ? window.carpSplash.landed : Promise.resolve();
   return p.then(() => (landedAt = landedAt || Date.now()));
 }
-const HOLD = 250; // the finished logo stays at least this long
+const WORDMARK = 1100;
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp) return;
-  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, HOLD - (Date.now() - landedAt));
+  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, WORDMARK - (Date.now() - landedAt));
   setTimeout(() => {
     sp.classList.add('out');
-    if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.leave();
     setTimeout(() => {
       if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.stop();
       if (sp.parentNode) sp.parentNode.removeChild(sp);
-    }, 750);
+    }, 950);
   }, wait);
 }
 
