@@ -21,6 +21,7 @@
   body.max #tv{border-width:0;border-radius:0}
   #maxbtn{position:fixed;right:10px;top:10px;z-index:5;background:#222;color:#bbb;border:1px solid #333;border-radius:8px;padding:4px 10px;cursor:pointer;opacity:.5}
   #maxbtn:hover{opacity:1}
+  #replay{background:#f2f2f2;color:#111;border:0;border-radius:18px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
   select{background:#222;color:#ccc;border:1px solid #333;border-radius:6px;padding:3px}
 </style></head><body>
 <button id="maxbtn">⤢ max (M)</button>
@@ -36,6 +37,7 @@
     <div class="row"><button data-k="rw">⏪</button><button data-k="playpause">⏯</button><button data-k="ff">⏩</button></div>
   </div>
   <div class="keys"><b>Arrows</b> move · <b>Enter</b> OK<br><b>Esc / Backspace</b> Back · <b>Space</b> play/pause<br>auto-reloads on code change</div>
+  <button id="replay">↻ Replay opening (R)</button>
   <label>TV size <select id="res"><option value="960x540">Fire TV (960×540)</option><option value="1280x720">720p</option><option value="1920x1080">1080p</option></select></label>
 </div>
 <script>
@@ -54,12 +56,14 @@ function layout(){
 }
 function load(){ const hash = f.contentWindow && f.contentWindow.location.hash || ''; f.src = '/app/?tv=1' + hash; }
 document.getElementById('home').onclick = () => { f.src = '/app/?tv=1'; };
+const replay = () => { f.src = '/app/?tv=1&r=' + Date.now(); };
+document.getElementById('replay').onclick = (e) => { replay(); e.target.blur(); };
 res.onchange = () => { localStorage.simRes = res.value; layout(); load(); };
 addEventListener('resize', layout); layout(); load();
 const send = k => { try { f.contentWindow.bassfinKey(k); } catch(e){} };
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { send(b.dataset.k); b.blur(); });
 const map = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'enter',Escape:'back',Backspace:'back',' ':'playpause'};
 // keys typed while the sim page (not the TV) has focus go to the TV
-addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') return toggleMax(); if (map[e.key]) { e.preventDefault(); send(map[e.key]); } });
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') return toggleMax(); if (e.key === 'r' || e.key === 'R') return replay(); if (map[e.key]) { e.preventDefault(); send(map[e.key]); } });
 new EventSource('/events').onmessage = () => { const h = f.contentWindow.location.hash; f.src = '/app/?tv=1' + h; };
 </script></body></html>

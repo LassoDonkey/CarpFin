@@ -17,6 +17,7 @@ await build({
   define: { __BUILD__: JSON.stringify(stamp), __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   logLevel: 'warning',
 });
+await build({ entryPoints: ['web/src/splash.js'], bundle: true, minify: true, format: 'iife', target: ['chrome53'], outfile: out + '/splash.js', logLevel: 'warning' });
 writeFileSync(out + '/index.html', readFileSync('web/index.html', 'utf8').replace(/__BUILD__/g, stamp));
 cpSync('web/styles.css', out + '/styles.css');
 cpSync('web/assets', out + '/assets', { recursive: true });

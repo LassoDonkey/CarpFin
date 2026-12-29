@@ -232,6 +232,7 @@ async function boot() {
         await api.me();
         const libs = await api.views();
         setLibraries(libs);
+        await splashLanded();
         const startHash = location.hash.slice(1);
         start(app, startHash && startHash !== '/login' && startHash.indexOf('/play/') !== 0 ? startHash : '/home');
         hideSplash();
@@ -249,25 +250,36 @@ async function boot() {
       store.set('session', sess);
       applySession(sess);
       setLibraries(await api.views());
+      await splashLanded();
       start(app, '/home');
       hideSplash();
       return;
     } catch (e) {}
   }
+  await splashLanded();
   start(app, '/login');
   hideSplash();
 }
 
-// The opening plays at least to the end of the wordmark (~1.9s from page start), then zooms through.
-const SPLASH_MIN = 1900;
+// The opening (splash.js) plays until its ending is over; the first screen is built behind the logo, then the stars
+// jump once more and we fly through the logo into it.
+let landedAt = 0;
+function splashLanded() {
+  const p = window.carpSplash ? window.carpSplash.landed : Promise.resolve();
+  return p.then(() => (landedAt = landedAt || Date.now()));
+}
+const HOLD = 250; // the finished logo stays at least this long
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp) return;
-  const t0 = (window.performance && performance.timing && performance.timing.navigationStart) || Date.now();
-  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, SPLASH_MIN - (Date.now() - t0));
+  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, HOLD - (Date.now() - landedAt));
   setTimeout(() => {
     sp.classList.add('out');
-    setTimeout(() => sp.parentNode && sp.parentNode.removeChild(sp), 950);
+    if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.leave();
+    setTimeout(() => {
+      if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.stop();
+      if (sp.parentNode) sp.parentNode.removeChild(sp);
+    }, 750);
   }, wait);
 }
 

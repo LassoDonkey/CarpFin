@@ -32,6 +32,10 @@ It updates itself: when a new version comes out, the app shows an **Update avail
 - **Remote-first**: built for a TV remote, and works with a mouse and keyboard too. Sign in with Quick Connect.
 - **Auto updates**: a popup offers each new release. One click installs it.
 
+## Opening
+
+The app opens with a koi jumping to hyperspace. It drops out with a shockwave, lands as the logo with a splash, and the stars jump once more into the first screen. A slow TV gets a lighter version by itself. `web/src/warp.js` draws it and `web/src/splash.js` runs it; the first screen is built once it lands. To see it without a TV, run `node tools/tv-sim/serve.mjs`, open http://localhost:3598 and press R to replay.
+
 ## Install
 
 ### Fire TV / Android TV (easiest)

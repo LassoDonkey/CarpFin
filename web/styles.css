@@ -136,10 +136,8 @@ input {
   visibility: hidden;
 }
 
-/* ---------- opening: koi swims in, ripples, wordmark rises, then fades through into the app ----------
-   Kept cheap for Fire TV GPUs: only transform/opacity animate, every moving part is its own small layer
-   (will-change, so nothing re-rasters mid-animation), rings are drawn at their final size and scale UP
-   from tiny (never past 1x), and the wordmark rises as two layers instead of seven. */
+/* ---------- opening: the koi jumps to hyperspace and lands as the logo with a splash (src/splash.js draws it),
+   the name slides out, then the stars jump again and we fly through the logo into the app ---------- */
 #splash {
   position: fixed;
   top: 0;
@@ -153,57 +151,52 @@ input {
   align-items: center;
   justify-content: center;
   will-change: opacity;
-  transition: opacity 0.55s ease 0.1s;
+  transition: opacity 0.45s ease 0.25s;
 }
 #splash.out {
   opacity: 0;
+}
+#sp-stars,
+#sp-koi {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#sp-stars {
+  width: 100%;
+  height: 100%;
+}
+#sp-koi {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.done #sp-koi {
+  display: none;
 }
 .sp-stage {
   position: relative;
   display: flex;
   align-items: center;
   will-change: transform, opacity;
-  transition: transform 0.65s cubic-bezier(0.55, 0, 0.1, 1), opacity 0.5s ease 0.05s;
+  transition: transform 0.6s cubic-bezier(0.6, 0, 0.9, 0.4), opacity 0.3s ease 0.25s;
 }
 #splash.out .sp-stage {
-  transform: scale(1.12);
+  transform: scale(2.6);
   opacity: 0;
 }
 .sp-fish {
   width: 11.5rem;
   height: 11.5rem;
   margin-right: 1.6rem;
-  will-change: transform, opacity;
-  animation: spSwim 1.05s cubic-bezier(0.25, 0.7, 0.3, 1) both, spGlide 0.6s cubic-bezier(0.4, 0, 0.2, 1) 1.05s forwards;
+  visibility: hidden;
+}
+.done .sp-fish {
+  visibility: visible;
 }
 .sp-fish img {
   display: block;
   width: 100%;
   height: 100%;
-}
-/* the fish lands where the lockup's centre will be, then glides into place as the word appears */
-@keyframes spSwim {
-  0% {
-    opacity: 0;
-    transform: translate3d(-40rem, 5rem, 0) rotate(28deg);
-  }
-  20% {
-    opacity: 1;
-  }
-  55% {
-    transform: translate3d(-4rem, -3rem, 0) rotate(-14deg);
-  }
-  100% {
-    transform: translate3d(11.2rem, 0, 0) rotate(0);
-  }
-}
-@keyframes spGlide {
-  from {
-    transform: translate3d(11.2rem, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
 }
 .sp-word {
   display: flex;
@@ -218,53 +211,27 @@ input {
   display: block;
   font-weight: 800;
   font-style: normal;
+  opacity: 0;
   will-change: transform, opacity;
-  animation: spLetter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 1.12s both;
 }
 .sp-word em {
   color: var(--koi);
-  animation-delay: 1.28s;
+}
+.landed .sp-word > b,
+.landed .sp-word em {
+  animation: spLetter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.landed .sp-word em {
+  animation-delay: 0.12s;
 }
 @keyframes spLetter {
   from {
     opacity: 0;
-    transform: translate3d(0, 1.6rem, 0);
+    transform: translate3d(-1.6rem, 0, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-  }
-}
-/* water rings spreading from where the fish lands */
-.sp-ripples {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-}
-.sp-ripples i {
-  position: absolute;
-  left: -22rem;
-  top: -22rem;
-  width: 44rem;
-  height: 44rem;
-  border-radius: 50%;
-  border: 0.3rem solid rgba(244, 230, 212, 0.3);
-  opacity: 0;
-  will-change: transform, opacity;
-  animation: spRipple 2s cubic-bezier(0.1, 0.6, 0.3, 1) 0.85s both;
-}
-.sp-ripples i:nth-child(2) { animation-delay: 1.1s; }
-.sp-ripples i:nth-child(3) { animation-delay: 1.35s; }
-@keyframes spRipple {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.07);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1);
   }
 }
 .reduce-motion #splash *,
@@ -2638,9 +2605,9 @@ html.tv .sheet {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html.tv .btn-play,
-html.tv .btn-glass,
-html.tv .btn-round {
+html.tv .btn-play:not(.focused),
+html.tv .btn-glass:not(.focused),
+html.tv .btn-round:not(.focused) {
   background: rgba(255, 255, 255, 0.2);
 }
 .spot-img {
