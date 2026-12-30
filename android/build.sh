@@ -46,7 +46,7 @@ cp -R res build/res
 sed "s/@APP_ID@/$APP_ID/g" AndroidManifest.xml > build/AndroidManifest.xml
 
 "$BT/aapt2" compile --dir build/res -o build/res.zip
-"$BT/aapt2" link -I "$JAR" --manifest build/AndroidManifest.xml -A build/assets -o build/unsigned.apk \
+"$BT/aapt2" link -0 mp4 -I "$JAR" --manifest build/AndroidManifest.xml -A build/assets -o build/unsigned.apk \
     --java build/gen --version-code "$CODE" --version-name "$VERSION" --rename-manifest-package "$APP_ID" build/res.zip
 javac --release 8 -classpath "$JAR" -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v "warning: \[options\]" || true
 "$BT/d8" --release --min-api 22 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')

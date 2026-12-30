@@ -42,7 +42,7 @@ import java.util.Random;
  * Same story, timing and numbers as warp.js + the splash styles: change them together.
  *
  * The picture has the app's own size (1080p on nearly every TV, also 4K ones), 8 bits a colour, and is opaque: exactly
- * what every other app gives the TV. Don't make it panel-sized: a Hisense Fire TV took a 3840x2160 layer, reported
+ * what every other app gives the TV. On a 4K TV the 4K film of it plays instead (OpeningVideo). Don't make this one 4K: a Hisense Fire TV took a 3840x2160 layer, reported
  * it as shown, had it in screenshots, and the screen stayed black.
  *
  * It fades to the page colour, then the page (still showing just that colour) fades the app in.
@@ -50,7 +50,7 @@ import java.util.Random;
  * onLand: the logo and the name are in place, the app may build its first screen. leave(): fade out.
  * onDone: finished, remove the view.
  */
-class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreographer.FrameCallback {
+class Opening extends SurfaceView implements OpeningShow, SurfaceHolder.Callback, Choreographer.FrameCallback {
     interface Listener {
         void onLand();
         void onDone();
@@ -58,9 +58,9 @@ class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreograph
 
     private static final String TAG = "CarpOpening";
     private static final float CHARGE = 0.65f, JUMP = 1.05f, EXIT = 2.2f, LAND = 2.75f;
-    private static final float NAMED = LAND + 0.7f; // the name is out: heavy work can't spoil anything now
-    private static final float MAX_WAIT = 25; // seconds after landing: never cover an app that forgot to say it is ready
-    private static final int BG = 0xff0b0b0c;
+    static final float NAMED = LAND + 0.7f; // the name is out: heavy work can't spoil anything now
+    static final float MAX_WAIT = 25; // seconds after landing: never cover an app that forgot to say it is ready
+    static final int BG = 0xff0b0b0c;
     private static final float MID = 0.67f, BIG = 3.4f;
     private static final int STARS = 420;
 
@@ -102,13 +102,14 @@ class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreograph
         getHolder().addCallback(this);
     }
 
-    /** ms since the logo and name were in place, -1 before that */
-    int sinceLand() {
+    @Override
+    public int sinceLand() {
         long at = landedAt;
         return at == 0 ? -1 : (int) (SystemClock.uptimeMillis() - at);
     }
 
-    void leave() {
+    @Override
+    public void leave() {
         leaving = true;
     }
 

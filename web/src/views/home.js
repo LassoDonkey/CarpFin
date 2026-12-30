@@ -17,7 +17,25 @@ import { go } from '../router.js';
 import { findTrailer, playTrailer } from '../trailer.js';
 import { playItem } from './player.js';
 
+// The first home after the opening comes in from top to bottom: top bar, title, buttons, then the rows. It is built
+// hidden behind the logo; ready = the top title and its picture are there, play() = the logo is gone, come in.
+let entrance = null;
+export function armEntrance() {
+  const e = { el: null };
+  e.ready = new Promise((r) => (e.done = r));
+  e.play = () => {
+    if (!e.el) return;
+    e.el.classList.remove('enter');
+    e.el.classList.add('entering');
+    setTimeout(() => e.el.classList.remove('entering'), 2200);
+  };
+  entrance = e;
+  return e;
+}
+
 export function homeView() {
+  const ent = entrance;
+  entrance = null;
   const art = h('div.spot-art');
   const trailerHost = h('div.spot-trailer');
   const info = h('div.spot-info', null, skeletonInfo());
@@ -32,6 +50,11 @@ export function homeView() {
     h('div.spot-col', null, info, btns, dots),
     rows,
   );
+
+  if (ent) {
+    ent.el = el;
+    el.classList.add('enter');
+  }
 
   let featured = [];
   let fIndex = 0;
@@ -432,7 +455,7 @@ export function homeView() {
     if (first && (!cf || !el.contains(cf) || cf.classList.contains('nav-link'))) focus(first, { instant: true });
   }
 
-  load();
+  load().then(ent && ent.done, ent && ent.done);
 
   return {
     el,

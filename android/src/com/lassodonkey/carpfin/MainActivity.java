@@ -34,7 +34,8 @@ public class MainActivity extends Activity {
     private boolean loadedRemote;
     private android.widget.FrameLayout root;
     private int[] openingSize; // null: the web app plays its own opening
-    private volatile Opening opening;
+    private volatile OpeningShow opening;
+    private boolean film; // a 4K TV: play the 4K film of the opening
 
     @Override
     protected void onCreate(Bundle state) {
@@ -59,6 +60,7 @@ public class MainActivity extends Activity {
         root.addView(web);
         setContentView(root);
         openingSize = Opening.size(this);
+        film = OpeningVideo.works(this);
         startOpening();
         hideSystemUi();
 
@@ -97,19 +99,27 @@ public class MainActivity extends Activity {
     // the opening, over the WebView while the web app starts underneath
     private void startOpening() {
         if (openingSize == null || opening != null) return;
-        final Opening o = new Opening(this, openingSize, new Opening.Listener() {
+        OpeningVideo.Listener l = new OpeningVideo.Listener() {
             public void onLand() {
                 if (!isDestroyed()) js("window.carpSplash && window.carpSplash.land && window.carpSplash.land()", null);
             }
 
             public void onDone() {
-                root.removeView(opening);
+                root.removeView((View) opening);
                 opening = null;
                 if (!isDestroyed()) js("window.carpSplash && window.carpSplash.gone && window.carpSplash.gone()", null);
             }
-        });
-        opening = o;
-        root.addView(o);
+
+            public void onFail() {
+                film = false;
+                root.removeView((View) opening);
+                opening = null;
+                startOpening();
+            }
+        };
+        View v = film ? new OpeningVideo(this, l) : new Opening(this, openingSize, l);
+        opening = (OpeningShow) v;
+        root.addView(v);
     }
 
     private void pickAndLoad() {
@@ -226,7 +236,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int opening() {
             if (openingSize == null) return -2;
-            Opening o = opening;
+            OpeningShow o = opening;
             if (o != null) return o.sinceLand();
             runOnUiThread(new Runnable() {
                 public void run() {
@@ -239,7 +249,7 @@ public class MainActivity extends Activity {
         // the first screen is ready: fade out, then call carpSplash.gone()
         @JavascriptInterface
         public void leaveOpening() {
-            Opening o = opening;
+            OpeningShow o = opening;
             if (o != null) o.leave();
         }
 

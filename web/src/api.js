@@ -330,7 +330,8 @@ export function getDeviceId() {
 
 // ---- images (no auth needed) ----
 
-// TVs decode images on a slow CPU: ask the server for ~what's on screen at 1080p, not more
+// TVs decode images on a slow CPU: ask the server for what's on screen at 1080p, not more (the big artwork fills
+// the screen, so it comes at full size)
 function tvSize(n) {
   return isTV() ? Math.round(n * 0.72) : n;
 }
@@ -362,7 +363,7 @@ export function thumbUrl(it, width) {
 }
 
 export function backdropUrl(it, width) {
-  const o = { maxWidth: isTV() ? Math.min(width || 1920, 1280) : width || 1920, quality: 80 };
+  const o = { maxWidth: width || 1920, quality: 90 };
   if (it.BackdropImageTags && it.BackdropImageTags.length) return imgUrl(it.Id, 'Backdrop', it.BackdropImageTags[0], o, 0);
   if (it.ParentBackdropItemId && it.ParentBackdropImageTags && it.ParentBackdropImageTags.length)
     return imgUrl(it.ParentBackdropItemId, 'Backdrop', it.ParentBackdropImageTags[0], o, 0);

@@ -696,9 +696,9 @@ input {
   z-index: 6;
   left: 0;
   right: 0;
-  top: 54%;
+  top: 36.5rem; /* whole pixels: a layer in between two pixels has soft text */
   bottom: 0;
-  transform: translate3d(0, 20vh, 0);
+  transform: translate3d(0, 13.5rem, 0);
   transition: transform 0.45s var(--ease);
   will-change: transform;
 }
@@ -2622,6 +2622,65 @@ html.tv .btn-round:not(.focused) {
 }
 .spot-img {
   transition: opacity 0.9s ease-in-out;
+}
+
+/* ---------- the first home after the opening comes in from top to bottom ---------- */
+.enter > * {
+  opacity: 0;
+}
+.entering > .topbar,
+.entering .spot-col > .hero-btns,
+.entering .spot-col > .dots,
+.entering .rows > .row {
+  animation: comeDown 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.entering > .spot {
+  animation: quietIn 0.9s ease-out 0.1s backwards;
+}
+.entering .spot-info > * > * {
+  animation: comeDown 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.16s backwards;
+}
+.entering .spot-info > * > :nth-child(2) {
+  animation-delay: 0.24s;
+}
+.entering .spot-info > * > :nth-child(3) {
+  animation-delay: 0.32s;
+}
+.entering .spot-info > * > :nth-child(n + 4) {
+  animation-delay: 0.4s;
+}
+.entering .spot-col > .hero-btns {
+  animation-delay: 0.5s;
+}
+.entering .spot-col > .dots {
+  animation-delay: 0.58s;
+}
+.entering .rows > .row {
+  animation-delay: 0.7s;
+}
+.entering .rows > .row:nth-child(2) {
+  animation-delay: 0.85s;
+}
+.entering .rows > .row:nth-child(n + 3) {
+  animation-delay: 1s;
+}
+@keyframes comeDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -1.4rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes quietIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* ---------- library spawn-in (Movies / Shows) ---------- */

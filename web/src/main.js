@@ -8,7 +8,7 @@ import { move, initMouse, currentFocus, focus, focusFirst } from './nav.js';
 import { setLibraries, topModal, toast } from './ui.js';
 import { bridge } from './bridge.js';
 import { initPerf, keyMark } from './perf.js';
-import { homeView } from './views/home.js';
+import { homeView, armEntrance } from './views/home.js';
 import { detailView } from './views/detail.js';
 import { gridView } from './views/grid.js';
 import { libraryView } from './views/library.js';
@@ -234,8 +234,12 @@ async function boot() {
         setLibraries(libs);
         await splashLanded();
         const startHash = location.hash.slice(1);
-        start(app, startHash && startHash !== '/login' && startHash.indexOf('/play/') !== 0 ? startHash : '/home');
-        hideSplash();
+        const to = startHash && startHash !== '/login' && startHash.indexOf('/play/') !== 0 ? startHash : '/home';
+        const ent = to === '/home' ? armEntrance() : null;
+        start(app, to);
+        // keep the logo up until the top of the home screen is really there (or it takes too long)
+        if (ent) await Promise.race([ent.ready, new Promise((r) => setTimeout(r, 3000))]);
+        hideSplash(ent && ent.play);
         return;
       } catch (e) {}
     }
@@ -269,15 +273,16 @@ function splashLanded() {
   return p.then((at) => (landedAt = landedAt || at || Date.now()));
 }
 const WORDMARK = 1100;
-function hideSplash() {
+function hideSplash(then) {
   const sp = document.getElementById('splash');
-  if (!sp) return;
+  if (!sp) return then && then();
   const word = window.carpSplash && window.carpSplash.leave ? 400 : WORDMARK; // the shell reports in once the name is out
   const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, word - (Date.now() - landedAt));
   // on Android TV the shell's opening covers the page: it fades to the page colour first, then the page fades in
   const leave = window.carpSplash && window.carpSplash.leave;
   setTimeout(() => (leave ? leave() : Promise.resolve()).then(() => {
     sp.classList.add('out');
+    if (then) then();
     setTimeout(() => {
       if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.stop();
       if (sp.parentNode) sp.parentNode.removeChild(sp);
