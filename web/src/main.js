@@ -266,20 +266,23 @@ async function boot() {
 let landedAt = 0;
 function splashLanded() {
   const p = window.carpSplash ? window.carpSplash.landed : Promise.resolve();
-  return p.then(() => (landedAt = landedAt || Date.now()));
+  return p.then((at) => (landedAt = landedAt || at || Date.now()));
 }
 const WORDMARK = 1100;
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp) return;
-  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, WORDMARK - (Date.now() - landedAt));
-  setTimeout(() => {
+  const word = window.carpSplash && window.carpSplash.leave ? 400 : WORDMARK; // the shell reports in once the name is out
+  const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, word - (Date.now() - landedAt));
+  // on a 4K TV the shell's opening covers the page: it fades to the page colour first, then the page fades in
+  const leave = window.carpSplash && window.carpSplash.leave;
+  setTimeout(() => (leave ? leave() : Promise.resolve()).then(() => {
     sp.classList.add('out');
     setTimeout(() => {
       if (window.carpSplash && window.carpSplash.warp) window.carpSplash.warp.stop();
       if (sp.parentNode) sp.parentNode.removeChild(sp);
     }, 950);
-  }, wait);
+  }), wait);
 }
 
 boot().then(() => {

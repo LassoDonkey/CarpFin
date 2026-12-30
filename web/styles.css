@@ -156,6 +156,12 @@ input {
 #splash.out {
   opacity: 0;
 }
+#splash.native > * {
+  display: none;
+}
+#splash.native {
+  transition: opacity 0.4s ease;
+}
 #sp-stars,
 #sp-koi {
   position: absolute;

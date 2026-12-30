@@ -40,6 +40,7 @@ rm -rf build && mkdir -p build/classes build/dex build/assets
 # bundled copy of the web app
 (cd .. && BASSFIN_NO_APK=1 node build.mjs android/build/assets/www >/dev/null)
 
+cp assets/* build/assets/
 cp -R res build/res
 [ -n "$HOME_FLAVOR" ] && [ -f ../home/android-config.xml ] && cp ../home/android-config.xml build/res/values/config.xml
 sed "s/@APP_ID@/$APP_ID/g" AndroidManifest.xml > build/AndroidManifest.xml

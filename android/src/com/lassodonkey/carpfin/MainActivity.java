@@ -32,6 +32,9 @@ public class MainActivity extends Activity {
     static int VERSION_CODE = 0;
     private WebView web;
     private boolean loadedRemote;
+    private android.widget.FrameLayout root;
+    private int[] panel; // a 4K TV's real size, or null: the web app plays its own opening
+    private volatile Opening opening;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -52,7 +55,11 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
-        setContentView(web);
+        root = new android.widget.FrameLayout(this);
+        root.addView(web);
+        setContentView(root);
+        panel = Opening.panel(this);
+        startOpening();
         hideSystemUi();
 
         WebSettings s = web.getSettings();
@@ -85,6 +92,24 @@ public class MainActivity extends Activity {
         });
         web.requestFocus();
         pickAndLoad();
+    }
+
+    // the 4K opening, over the WebView while the web app starts underneath
+    private void startOpening() {
+        if (panel == null || opening != null) return;
+        final Opening o = new Opening(this, panel, new Opening.Listener() {
+            public void onLand() {
+                if (!isDestroyed()) js("window.carpSplash && window.carpSplash.land && window.carpSplash.land()", null);
+            }
+
+            public void onDone() {
+                root.removeView(opening);
+                opening = null;
+                if (!isDestroyed()) js("window.carpSplash && window.carpSplash.gone && window.carpSplash.gone()", null);
+            }
+        });
+        opening = o;
+        root.addView(o);
     }
 
     private void pickAndLoad() {
@@ -196,6 +221,28 @@ public class MainActivity extends Activity {
     }
 
     class Native {
+        // The page asks who plays the opening: -2 = the page itself, -1 = the shell, still flying (it calls
+        // carpSplash.land() when the logo and name are in place), 0 or more = the shell, done that many ms ago
+        @JavascriptInterface
+        public int opening() {
+            if (panel == null) return -2;
+            Opening o = opening;
+            if (o != null) return o.sinceLand();
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    startOpening(); // the page was reloaded (an update)
+                }
+            });
+            return -1;
+        }
+
+        // the first screen is ready: fade out, then call carpSplash.gone()
+        @JavascriptInterface
+        public void leaveOpening() {
+            Opening o = opening;
+            if (o != null) o.leave();
+        }
+
         @JavascriptInterface
         public void keepScreenOn(final boolean on) {
             runOnUiThread(new Runnable() {
