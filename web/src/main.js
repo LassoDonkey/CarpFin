@@ -274,7 +274,7 @@ function hideSplash() {
   if (!sp) return;
   const word = window.carpSplash && window.carpSplash.leave ? 400 : WORDMARK; // the shell reports in once the name is out
   const wait = document.body.classList.contains('reduce-motion') ? 0 : Math.max(0, word - (Date.now() - landedAt));
-  // on a 4K TV the shell's opening covers the page: it fades to the page colour first, then the page fades in
+  // on Android TV the shell's opening covers the page: it fades to the page colour first, then the page fades in
   const leave = window.carpSplash && window.carpSplash.leave;
   setTimeout(() => (leave ? leave() : Promise.resolve()).then(() => {
     sp.classList.add('out');

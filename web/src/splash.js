@@ -9,7 +9,7 @@ function onLand() {
   sp.classList.add('landed');
   landed(Date.now());
 }
-// on a 4K TV the Android shell draws the opening itself, over this page (Opening.java): the web view is only 1080p
+// the Android TV shell draws the opening itself, over this page (Opening.java): sharper and smoother
 const shell = window.BassFinNative;
 const native = shell && shell.opening ? shell.opening() : -2;
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && native === -2) onLand();

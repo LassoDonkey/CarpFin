@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- web/assets/mark.svg as an Android vector, for the native 4K opening (Opening.java). Keep the two the same. -->
+<!-- web/assets/mark.svg as an Android vector, for the native opening (Opening.java). Keep the two the same. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="100dp" android:height="100dp" android:viewportWidth="100" android:viewportHeight="100">
     <group android:rotation="-28" android:pivotX="50" android:pivotY="50">

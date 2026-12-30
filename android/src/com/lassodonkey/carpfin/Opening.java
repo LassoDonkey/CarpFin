@@ -37,15 +37,15 @@ import java.nio.FloatBuffer;
 import java.util.Random;
 
 /**
- * The hyperspace opening in real 4K. TVs run apps at 1080p and stretch the picture over the panel, so the web
- * version (web/src/warp.js) looks soft on a 4K set; a SurfaceView may have its own, panel-sized picture.
+ * The hyperspace opening, drawn by the TV app itself with OpenGL on its own thread: the web version (web/src/warp.js)
+ * draws its stars at 1280 wide and stutters while the web app starts up.
  * Same story, timing and numbers as warp.js + the splash styles: change them together.
  *
- * It must stay OPAQUE: covered by it, the app's own layer drops out and the TV puts this one on the panel 1:1.
- * If the two had to be blended, that would happen at 1080p again. So it fades to the page colour, then the page
- * (still showing just that colour) fades the app in.
+ * The picture has the app's own size (1080p on nearly every TV, also 4K ones), 8 bits a colour, and is opaque: exactly
+ * what every other app gives the TV. Don't make it panel-sized: a Hisense Fire TV took a 3840x2160 layer, reported
+ * it as shown, had it in screenshots, and the screen stayed black.
  *
- * Drawn with OpenGL on its own thread, so the web app starting up underneath doesn't make it stutter.
+ * It fades to the page colour, then the page (still showing just that colour) fades the app in.
  *
  * onLand: the logo and the name are in place, the app may build its first screen. leave(): fade out.
  * onDone: finished, remove the view.
@@ -76,16 +76,17 @@ class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreograph
     private volatile long landedAt;
     private volatile boolean leaving;
 
-    /** The panel's size when it is sharper than what apps get, else null (then the web version is just as good). */
-    static int[] panel(Context c) {
+    /** The size to draw at, or null when the web version has to do it (old Android, no animations, a phone). */
+    static int[] size(Context c) {
         if (Build.VERSION.SDK_INT < 24) return null; // the logo's gradient
         if (android.provider.Settings.Global.getFloat(c.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0) return null;
         Display d = ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
         DisplayMetrics m = new DisplayMetrics();
         d.getRealMetrics(m);
-        int w = Math.min(3840, d.getMode().getPhysicalWidth());
-        if (m.widthPixels < m.heightPixels || w < m.widthPixels * 1.2f) return null;
-        return new int[] { w, Math.round(w * (float) m.heightPixels / m.widthPixels) };
+        if (m.widthPixels < m.heightPixels) return null;
+        // a TV that does run its apps in 4K: 1080p there too, it is the size that always shows
+        float k = Math.min(1, 1920f / m.widthPixels);
+        return new int[] { Math.round(m.widthPixels * k), Math.round(m.heightPixels * k) };
     }
 
     Opening(Context c, int[] size, Listener l) {
@@ -194,11 +195,19 @@ class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreograph
         dpy = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         int[] v = new int[2];
         EGL14.eglInitialize(dpy, v, 0, v, 1);
-        EGLConfig[] cfg = new EGLConfig[1];
-        int[] want = { EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_RENDERABLE_TYPE, 0x40 /* ES3 */, EGL14.EGL_NONE };
-        if (!EGL14.eglChooseConfig(dpy, want, 0, cfg, 0, 1, v, 0) || v[0] == 0) throw new IllegalStateException("no config");
-        ctx = EGL14.eglCreateContext(dpy, cfg[0], EGL14.EGL_NO_CONTEXT, new int[] { EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE }, 0);
-        out = EGL14.eglCreateWindowSurface(dpy, cfg[0], surface, new int[] { EGL14.EGL_NONE }, 0);
+        // exactly 8 bits a colour, like every other app layer. "At least 8" puts 10-bit first in the list, and a TV can
+        // take a 10-bit app layer without complaint and still show black
+        EGLConfig[] all = new EGLConfig[128];
+        int[] want = { EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT, EGL14.EGL_RENDERABLE_TYPE, 0x40 /* ES3 */, EGL14.EGL_NONE };
+        EGL14.eglChooseConfig(dpy, want, 0, all, 0, all.length, v, 0);
+        EGLConfig cfg = null;
+        for (int i = 0; i < v[0] && cfg == null; i++) {
+            if (bits(all[i], EGL14.EGL_RED_SIZE) == 8 && bits(all[i], EGL14.EGL_ALPHA_SIZE) == 8 && bits(all[i], EGL14.EGL_SAMPLES) == 0) cfg = all[i];
+        }
+        if (cfg == null) throw new IllegalStateException("no config");
+        ctx = EGL14.eglCreateContext(dpy, cfg, EGL14.EGL_NO_CONTEXT, new int[] { EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE }, 0);
+        out = EGL14.eglCreateWindowSurface(dpy, cfg, surface, new int[] { EGL14.EGL_NONE }, 0);
         if (!EGL14.eglMakeCurrent(dpy, out, out, ctx)) throw new IllegalStateException("egl " + EGL14.eglGetError());
         String head = "uniform vec2 size;void main_(vec2 p){gl_Position=vec4(p.x/size.x*2.-1.,1.-p.y/size.y*2.,0.,1.);}";
         // a: x, y, u, v
@@ -211,6 +220,12 @@ class Opening extends SurfaceView implements SurfaceHolder.Callback, Choreograph
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glClearColor(11 / 255f, 11 / 255f, 12 / 255f, 1);
+    }
+
+    private int bits(EGLConfig c, int what) {
+        int[] v = new int[1];
+        EGL14.eglGetConfigAttrib(dpy, c, what, v, 0);
+        return v[0];
     }
 
     private void closeGl() {

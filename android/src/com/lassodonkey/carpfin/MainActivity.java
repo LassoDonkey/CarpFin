@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean loadedRemote;
     private android.widget.FrameLayout root;
-    private int[] panel; // a 4K TV's real size, or null: the web app plays its own opening
+    private int[] openingSize; // null: the web app plays its own opening
     private volatile Opening opening;
 
     @Override
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         root = new android.widget.FrameLayout(this);
         root.addView(web);
         setContentView(root);
-        panel = Opening.panel(this);
+        openingSize = Opening.size(this);
         startOpening();
         hideSystemUi();
 
@@ -94,10 +94,10 @@ public class MainActivity extends Activity {
         pickAndLoad();
     }
 
-    // the 4K opening, over the WebView while the web app starts underneath
+    // the opening, over the WebView while the web app starts underneath
     private void startOpening() {
-        if (panel == null || opening != null) return;
-        final Opening o = new Opening(this, panel, new Opening.Listener() {
+        if (openingSize == null || opening != null) return;
+        final Opening o = new Opening(this, openingSize, new Opening.Listener() {
             public void onLand() {
                 if (!isDestroyed()) js("window.carpSplash && window.carpSplash.land && window.carpSplash.land()", null);
             }
@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
         // carpSplash.land() when the logo and name are in place), 0 or more = the shell, done that many ms ago
         @JavascriptInterface
         public int opening() {
-            if (panel == null) return -2;
+            if (openingSize == null) return -2;
             Opening o = opening;
             if (o != null) return o.sinceLand();
             runOnUiThread(new Runnable() {
